@@ -73,6 +73,10 @@ class ZendeskTypeTest(TembaTest):
         response = self.client.post(connect_url, {"subdomain": "%x.&y"})
         self.assertFormError(response, "form", "subdomain", ["Not a valid subdomain name."])
 
+        # try with subdomain that is only prefixed by a valid name
+        response = self.client.post(connect_url, {"subdomain": "acme.evil.com/pwn?"})
+        self.assertFormError(response, "form", "subdomain", ["Not a valid subdomain name."])
+
         # try with subdomain already taken by this org
         Ticketer.create(
             self.org, self.admin, ticketer_type=ZendeskType.slug, name="Existing", config={"subdomain": "chispa"}
@@ -92,6 +96,11 @@ class ZendeskTypeTest(TembaTest):
 
         # if user does authenticate, zendesk gives us an authorization code which we use to request a token
         with patch("temba.tickets.types.zendesk.client.Client.get_oauth_token") as mock_get_oauth_token:
+            # a state that isn't a valid subdomain is rejected before any request is made with it
+            response = self.client.get(connect_url + "?code=please&state=evil.com/x%3F")
+            self.assertContains(response, "Not a valid subdomain name.")
+            mock_get_oauth_token.assert_not_called()
+
             # request to get token could fail
             mock_get_oauth_token.side_effect = ClientError("boom")
 

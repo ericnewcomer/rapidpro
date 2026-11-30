@@ -42,7 +42,7 @@ class ConnectView(BaseConnectView):
             org = self.request.org
             data = self.cleaned_data["subdomain"]
 
-            if not re.match(r"^[\w\-]+", data):
+            if not re.fullmatch(r"[a-zA-Z0-9\-]+", data):
                 raise forms.ValidationError(_("Not a valid subdomain name."))
 
             for_domain = org.ticketers.filter(is_active=True, ticketer_type=ZendeskType.slug, config__subdomain=data)
@@ -89,6 +89,12 @@ class ConnectView(BaseConnectView):
 
         code = request.GET["code"]
         subdomain = request.GET["state"]
+
+        # state is the subdomain we sent to Zendesk and must never be used to build a URL if it's anything else
+        if not re.fullmatch(r"[a-zA-Z0-9\-]+", subdomain):
+            messages.error(request, _("Not a valid subdomain name."))
+            return super(ConnectView, self).get(request, *args, **kwargs)
+
         client = Client(subdomain)
         try:
             access_token = client.get_oauth_token(
