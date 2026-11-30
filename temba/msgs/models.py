@@ -90,7 +90,14 @@ class Media(models.Model):
         base_name, extension = os.path.splitext(filename)
         base_name = re.sub(r"[^\w\-\[\]\(\) ]", "", base_name).strip()[:255] or "file"
 
-        if not extension or len(extension) < 2 or not extension[1:].isalnum():
+        # only keep the client provided extension if it's consistent with the content type, so that a file served
+        # from storage with a type guessed from its extension can't be interpreted as HTML, SVG etc
+        if (
+            not extension
+            or len(extension) < 2
+            or not extension[1:].isalnum()
+            or extension.lower() not in mimetypes.guess_all_extensions(content_type)
+        ):
             extension = mimetypes.guess_extension(content_type) or ".bin"
 
         return base_name + extension
