@@ -86,6 +86,19 @@ class TestSMSTagLibrary(TembaTest):
             attachment_button('image/jpeg:https://example.com/x" onerror="alert(1)<>\'.jpg'),
         )
 
+        # urls with non-http schemes are discarded entirely
+        self.assertEqual(
+            {
+                "content_type": "image/jpeg",
+                "category": "image",
+                "preview": "JPEG",
+                "url": "#",
+                "is_playable": False,
+                "thumb": "#",
+            },
+            attachment_button("image/jpeg:javascript:alert(1)", True),
+        )
+
         context = Context(attachment_button("image/jpeg:https://example.com/test.jpg"))
         template = Template("""{% load sms %}{% attachment_button "image/jpeg:https://example.com/test.jpg" %}""")
 

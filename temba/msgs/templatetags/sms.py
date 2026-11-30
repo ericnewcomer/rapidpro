@@ -109,7 +109,11 @@ def _quote_url(url: str) -> str:
     """
     Percent-encodes quotes, angle brackets, spaces etc which could otherwise break out of the HTML and JS string
     contexts that attachment URLs are rendered into. Keeps URL reserved characters and existing %-encoding intact.
+    Attachment URLs are always absolute http(s) URLs so anything else (e.g. javascript:) is replaced entirely.
     """
+    if not url.lower().startswith(("http://", "https://")):
+        return "#"
+
     return quote(url, safe=":/?#[]@!$&*+,;=~%()")
 
 

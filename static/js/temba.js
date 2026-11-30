@@ -3,16 +3,25 @@ if (typeof console == 'undefined') {
   this.console = { log: function (msg) {} };
 }
 
+// rejects script-bearing url schemes (javascript:, data:, vbscript:) while allowing http(s), relative and other benign links
+function isSafeURL(url) {
+  return !/^\s*(javascript|data|vbscript):/i.test(url || '');
+}
+
 function downloadFile(evt, url) {
   evt.stopPropagation();
   evt.preventDefault();
-  window.open(url, '_download');
+  if (isSafeURL(url)) {
+    window.open(url, '_download');
+  }
 }
 
 function openWindow(evt, url, target) {
   evt.stopPropagation();
   evt.preventDefault();
-  window.open(url, target);
+  if (isSafeURL(url)) {
+    window.open(url, target);
+  }
 }
 
 function showLightbox(evt, url) {
