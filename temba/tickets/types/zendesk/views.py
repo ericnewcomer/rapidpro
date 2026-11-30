@@ -1,4 +1,5 @@
 import re
+import secrets
 from urllib.parse import urlparse
 
 from smartmin.views import SmartFormView, SmartReadView
@@ -72,13 +73,19 @@ class ConnectView(BaseConnectView):
 
     def form_valid(self, form):
         subdomain = form.cleaned_data["subdomain"]
+
+        # store state in the session so that the callback can't be forged or replayed with different values
+        state = secrets.token_urlsafe(32)
+        self.request.session["zendesk_oauth_state"] = state
+        self.request.session["zendesk_oauth_subdomain"] = subdomain
+
         query = urlencode(
             {
                 "response_type": "code",
                 "redirect_uri": self.get_absolute_url(),
                 "client_id": settings.ZENDESK_CLIENT_ID,
                 "scope": "read write",
-                "state": subdomain,
+                "state": state,
             }
         )
 
@@ -88,11 +95,11 @@ class ConnectView(BaseConnectView):
         from .type import ZendeskType
 
         code = request.GET["code"]
-        subdomain = request.GET["state"]
+        state = request.session.pop("zendesk_oauth_state", "")
+        subdomain = request.session.pop("zendesk_oauth_subdomain", "")
 
-        # state is the subdomain we sent to Zendesk and must never be used to build a URL if it's anything else
-        if not re.fullmatch(r"[a-zA-Z0-9\-]+", subdomain):
-            messages.error(request, _("Not a valid subdomain name."))
+        if not state or not secrets.compare_digest(state, request.GET.get("state", "")):
+            messages.error(request, _("Unable to verify authorization request."))
             return super(ConnectView, self).get(request, *args, **kwargs)
 
         client = Client(subdomain)
