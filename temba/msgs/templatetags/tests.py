@@ -72,6 +72,20 @@ class TestSMSTagLibrary(TembaTest):
             attachment_button("geo:-35.998287,26.478109"),
         )
 
+        # quotes, angle brackets and spaces in URLs are percent-encoded so they can't break out of the HTML or
+        # JS string contexts the URL is rendered into
+        self.assertEqual(
+            {
+                "content_type": "image/jpeg",
+                "category": "image",
+                "preview": "JPEG",
+                "url": "https://example.com/x%22%20onerror=%22alert(1)%3C%3E%27.jpg",
+                "is_playable": False,
+                "thumb": None,
+            },
+            attachment_button('image/jpeg:https://example.com/x" onerror="alert(1)<>\'.jpg'),
+        )
+
         context = Context(attachment_button("image/jpeg:https://example.com/test.jpg"))
         template = Template("""{% load sms %}{% attachment_button "image/jpeg:https://example.com/test.jpg" %}""")
 

@@ -1,3 +1,5 @@
+from urllib.parse import quote
+
 from django import template
 from django.utils.safestring import mark_safe
 
@@ -103,6 +105,14 @@ def render(parser, token):
     return RenderNode(nodes, as_var)
 
 
+def _quote_url(url: str) -> str:
+    """
+    Percent-encodes quotes, angle brackets, spaces etc which could otherwise break out of the HTML and JS string
+    contexts that attachment URLs are rendered into. Keeps URL reserved characters and existing %-encoding intact.
+    """
+    return quote(url, safe=":/?#[]@!$&*+,;=~%()")
+
+
 @register.inclusion_tag("msgs/tags/attachment.html")
 def attachment_button(attachment: str, show_thumb=False) -> dict:
     content_type, delim, url = attachment.partition(":")
@@ -136,7 +146,7 @@ def attachment_button(attachment: str, show_thumb=False) -> dict:
         "content_type": content_type,
         "category": category,
         "preview": preview,
-        "url": url,
+        "url": _quote_url(url),
         "is_playable": content_type in PLAYABLE_CONTENT_TYPES,
-        "thumb": thumb,
+        "thumb": _quote_url(thumb) if thumb else thumb,
     }
