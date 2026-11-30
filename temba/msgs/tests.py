@@ -68,6 +68,15 @@ class MediaTest(TembaTest):
 
         return super().tearDown()
 
+    def test_is_allowed_type(self):
+        self.assertTrue(Media.is_allowed_type("image/jpeg"))
+        self.assertTrue(Media.is_allowed_type("audio/ogg"))
+        self.assertTrue(Media.is_allowed_type("video/mp4"))
+        self.assertTrue(Media.is_allowed_type("application/pdf"))
+        self.assertFalse(Media.is_allowed_type("image/svg+xml"))  # can contain scripts
+        self.assertFalse(Media.is_allowed_type("text/html"))
+        self.assertFalse(Media.is_allowed_type("application/octet-stream"))
+
     def test_clean_name(self):
         self.assertEqual("file.jpg", Media.clean_name("", "image/jpeg"))
         self.assertEqual("foo.jpg", Media.clean_name("foo", "image/jpeg"))

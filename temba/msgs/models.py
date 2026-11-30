@@ -69,6 +69,9 @@ class Media(models.Model):
 
     @classmethod
     def is_allowed_type(cls, content_type: str) -> bool:
+        if content_type == "image/svg+xml":  # SVGs can contain scripts
+            return False
+
         for allowed_type in cls.ALLOWED_CONTENT_TYPES:
             if fnmatch(content_type, allowed_type):
                 return True
@@ -100,7 +103,8 @@ class Media(models.Model):
 
         from .tasks import process_media_upload
 
-        assert cls.is_allowed_type(file.content_type), "unsupported content type"
+        if not cls.is_allowed_type(file.content_type):  # callers should have already checked this
+            raise ValueError("unsupported content type")
 
         filename = cls.clean_name(file.name, file.content_type)
 
