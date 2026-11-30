@@ -10,7 +10,7 @@ from rest_framework.reverse import reverse
 from smartmin.views import SmartFormView, SmartTemplateView
 
 from django import forms
-from django.contrib.auth import authenticate, login
+from django.contrib.auth import authenticate
 from django.db.models import Count, Prefetch, Q
 from django.http import HttpResponse, JsonResponse
 from django.utils.translation import gettext_lazy as _
@@ -334,7 +334,8 @@ class AuthenticateView(SmartFormView):
 
         user = authenticate(username=username, password=password)
         if user and user.is_active:
-            login(self.request, user)
+            # don't create a browser session here - this view is CSRF exempt and only exists to return API tokens
+            self.request.user = user
 
             role = OrgRole.from_code(role_code)
             tokens = []
