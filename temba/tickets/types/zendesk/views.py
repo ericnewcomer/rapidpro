@@ -42,7 +42,7 @@ class ConnectView(BaseConnectView):
             org = self.request.org
             data = self.cleaned_data["subdomain"]
 
-            if not re.match(r"^[\w\-]+", data):
+            if not re.fullmatch(r"[a-zA-Z0-9\-]+", data):
                 raise forms.ValidationError(_("Not a valid subdomain name."))
 
             for_domain = org.ticketers.filter(is_active=True, ticketer_type=ZendeskType.slug, config__subdomain=data)
@@ -88,7 +88,14 @@ class ConnectView(BaseConnectView):
         from .type import ZendeskType
 
         code = request.GET["code"]
-        subdomain = request.GET["state"]
+        subdomain = request.GET.get("state", "")
+
+        # state is passed back to us by Zendesk and should be the subdomain we started with - but as it ends up in a
+        # URL used for an authenticated request, it needs to be validated
+        if not re.fullmatch(r"[a-zA-Z0-9\-]+", subdomain):
+            messages.error(request, _("Not a valid subdomain name."))
+            return super(ConnectView, self).get(request, *args, **kwargs)
+
         client = Client(subdomain)
         try:
             access_token = client.get_oauth_token(
@@ -197,6 +204,16 @@ class AdminUIView(SmartFormView):
         locale = forms.CharField(widget=forms.HiddenInput())
         instance_push_id = forms.CharField(widget=forms.HiddenInput())
         zendesk_access_token = forms.CharField(widget=forms.HiddenInput())
+
+        def clean_return_url(self):
+            data = self.cleaned_data["return_url"]
+            parsed = urlparse(data)
+
+            # must be an HTTPS URL on zendesk.com as our return page POSTs the ticketer secret to it
+            if parsed.scheme != "https" or not (parsed.hostname or "").endswith(".zendesk.com"):
+                raise forms.ValidationError(_("Not a valid return URL."))
+
+            return data
 
         def clean_secret(self):
             from .type import ZendeskType

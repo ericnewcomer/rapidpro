@@ -90,6 +90,10 @@ class ZendeskTypeTest(TembaTest):
         response = self.client.get(connect_url + "?error=auth&error_description=thing%20went%20wrong")
         self.assertContains(response, "thing went wrong")
 
+        # the state passed back to us by Zendesk is used as the subdomain so it has to be validated as one
+        response = self.client.get(connect_url + "?code=please&state=evil.com%2F%3F")
+        self.assertContains(response, "Not a valid subdomain name.")
+
         # if user does authenticate, zendesk gives us an authorization code which we use to request a token
         with patch("temba.tickets.types.zendesk.client.Client.get_oauth_token") as mock_get_oauth_token:
             # request to get token could fail
@@ -221,6 +225,21 @@ class ZendeskTypeTest(TembaTest):
             },
         )
         self.assertFormError(response, "form", "secret", "Secret is incorrect.")
+
+        # try submitting with a return URL that isn't HTTPS on zendesk.com
+        response = self.client.post(
+            admin_url,
+            {
+                "name": "My Channel",
+                "secret": "SECRET346",
+                "return_url": "javascript:alert(1)",
+                "subdomain": "example",
+                "locale": "en-US",
+                "instance_push_id": "push1234",
+                "zendesk_access_token": "sesame",
+            },
+        )
+        self.assertFormError(response, "form", "return_url", "Not a valid return URL.")
 
         # try submitting with correct secret
         response = self.client.post(
