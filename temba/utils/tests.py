@@ -28,7 +28,7 @@ from . import chunk_list, countries, format_number, languages, percentage, redac
 from .crons import clear_cron_stats, cron_task
 from .dates import date_range, datetime_to_str, datetime_to_timestamp, timestamp_to_datetime
 from .email import is_valid_address, send_simple_email
-from .fields import ExternalURLField, NameValidator
+from .fields import ExternalDomainField, ExternalURLField, NameValidator
 from .templatetags.temba import oxford, short_datetime
 from .text import clean_string, decode_stream, generate_token, random_string, slugify_with, truncate, unsnakify
 from .timezones import TimeZoneFormField, timezone_to_country_code
@@ -928,6 +928,39 @@ class TestValidators(TestCase):
             if tc[1]:
                 self.assertFalse(is_valid, f"form.is_valid() unexpectedly true for '{tc[0]}'")
                 self.assertEqual({"url": tc[1]}, form.errors, f"validation errors mismatch for '{tc[0]}'")
+
+            else:
+                self.assertTrue(is_valid, f"form.is_valid() unexpectedly false for '{tc[0]}'")
+                self.assertEqual({}, form.errors)
+
+    def test_external_domain_field(self):
+        class Form(forms.Form):
+            domain = ExternalDomainField()
+
+        cases = (
+            ("localhost", ["Not a valid domain name."]),
+            ("foo_bar.com", ["Not a valid domain name."]),
+            ("foo.com/path", ["Not a valid domain name."]),
+            ("foo.com:8000", ["Not a valid domain name."]),
+            ("foo.com?x=1", ["Not a valid domain name."]),
+            ("evil.com%2F%3F", ["Not a valid domain name."]),
+            ("127.0.0.1", ["Cannot be a local or private host."]),  # loop back
+            ("127.1", ["Cannot be a local or private host."]),  # loop back in abbreviated form
+            ("10.0.0.1", ["Cannot be a local or private host."]),  # private
+            ("169.254.169.254", ["Cannot be a local or private host."]),  # link local
+            ("google.com", []),
+            ("graph.facebook.com", []),
+            ("temba.signalwire.com", []),
+            ("8.8.8.8", []),
+        )
+
+        for tc in cases:
+            form = Form({"domain": tc[0]})
+            is_valid = form.is_valid()
+
+            if tc[1]:
+                self.assertFalse(is_valid, f"form.is_valid() unexpectedly true for '{tc[0]}'")
+                self.assertEqual({"domain": tc[1]}, form.errors, f"validation errors mismatch for '{tc[0]}'")
 
             else:
                 self.assertTrue(is_valid, f"form.is_valid() unexpectedly false for '{tc[0]}'")

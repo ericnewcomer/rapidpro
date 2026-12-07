@@ -6,7 +6,7 @@ from django import forms
 from django.forms import ValidationError
 from django.utils.translation import gettext_lazy as _
 
-from temba.utils.fields import SelectWidget
+from temba.utils.fields import ExternalDomainField, SelectWidget
 
 from ...models import Channel
 from ...views import ALL_COUNTRIES, ClaimViewMixin
@@ -27,7 +27,7 @@ class SignalWireClaimView(ClaimViewMixin, SmartFormView):
             label=_("Number"),
             help_text=_("The phone number or short code you are connecting."),
         )
-        domain = forms.CharField(
+        domain = ExternalDomainField(
             max_length=1024, label=_("Domain"), help_text=_("The domain for your account ex: rapid.signalwire.com")
         )
         project_key = forms.CharField(

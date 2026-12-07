@@ -5,7 +5,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from temba.contacts.models import URN
-from temba.utils.fields import ExternalURLField, SelectWidget
+from temba.utils.fields import ExternalDomainField, ExternalURLField, SelectWidget
 
 from ...models import Channel
 from ...views import ALL_COUNTRIES, ClaimViewMixin
@@ -28,7 +28,7 @@ class ClaimView(ClaimViewMixin, SmartFormView):
             max_length=64, help_text=_("The password to access your WhatsApp enterprise account")
         )
 
-        facebook_template_list_domain = forms.CharField(
+        facebook_template_list_domain = ExternalDomainField(
             label=_("Templates Domain"),
             help_text=_("Which domain to retrieve the message templates from"),
             initial="graph.facebook.com",
