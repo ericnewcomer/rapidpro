@@ -1481,6 +1481,7 @@ class ContactFieldCRUDL(SmartCRUDL):
     class List(ContentMenuMixin, SpaMixin, OrgPermsMixin, SmartListView):
         menu_path = "/contact/fields"
         title = _("Fields")
+        default_order = ("-priority", "id")
 
         def build_content_menu(self, menu):
             menu.add_modax(

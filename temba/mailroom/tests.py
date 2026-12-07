@@ -668,19 +668,19 @@ class MailroomQueueTest(TembaTest):
             },
         )
 
-    def test_queue_contact_import_batch(self):
+    @mock_mailroom
+    def test_queue_contact_import_batch(self, mr_mocks):
         imp = self.create_contact_import("media/test_imports/simple.xlsx")
         imp.start()
 
-        self.assert_org_queued(self.org, "batch")
-        self.assert_queued_batch_task(
-            self.org,
+        self.assertEqual(
             {
                 "type": "import_contact_batch",
                 "org_id": self.org.id,
                 "task": {"contact_import_batch_id": imp.batches.get().id},
-                "queued_on": matchers.ISODate(),
+                "queued_on": matchers.Datetime(),
             },
+            mr_mocks.queued_batch_tasks[-1],
         )
 
     def test_queue_interrupt_channel(self):

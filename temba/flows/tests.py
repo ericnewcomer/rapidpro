@@ -3324,6 +3324,11 @@ msgstr "Azul"
 
         step2_url = response.url
 
+        # the PO file param has to be a valid UUID as it is used to construct a storage path
+        self.login(self.admin)
+        response = self.client.get(step1_url + "?po=../../otherorg/po_imports/evil")
+        self.assertEqual(404, response.status_code)
+
         response = self.assertUpdateFetch(step2_url, allow_viewers=False, allow_editors=True, form_fields=["language"])
         self.assertContains(response, "Spanish (spa)")
         self.assertEqual({"language": "spa"}, response.context["form"].initial)

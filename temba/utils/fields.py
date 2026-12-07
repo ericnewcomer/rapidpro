@@ -1,5 +1,6 @@
 import ipaddress
 import json
+import re
 import socket
 from copy import deepcopy
 from datetime import datetime
@@ -142,6 +143,30 @@ class ExternalURLField(forms.URLField):
 
             if ip.is_loopback or ip.is_multicast or ip.is_private or ip.is_link_local:
                 raise ValidationError(_("Cannot be a local or private host."), params={"value": value})
+
+        return value
+
+
+class ExternalDomainField(forms.CharField):
+    """
+    Just like a normal CharField but validates that the value is a domain name that is safe to use to construct URLs
+    for external requests
+    """
+
+    def to_python(self, value):
+        value = super().to_python(value)
+        if value:
+            if not re.fullmatch(r"[a-zA-Z0-9\-]+(\.[a-zA-Z0-9\-]+)+", value):
+                raise ValidationError(_("Not a valid domain name."))
+
+            # check it isn't a numerical form of a local or private address
+            try:
+                ip = ipaddress.ip_address(socket.inet_aton(value))
+            except OSError:
+                ip = None
+
+            if ip and (ip.is_loopback or ip.is_multicast or ip.is_private or ip.is_link_local):
+                raise ValidationError(_("Cannot be a local or private host."))
 
         return value
 

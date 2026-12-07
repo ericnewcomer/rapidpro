@@ -58,6 +58,7 @@ from temba.utils.fields import (
     TembaChoiceField,
 )
 from temba.utils.text import slugify_with
+from temba.utils.uuid import is_uuid
 from temba.utils.views import BulkActionMixin, ContentMenuMixin, SpaMixin, StaffOnlyMixin
 
 from .models import (
@@ -1156,9 +1157,18 @@ class FlowCRUDL(SmartCRUDL):
             kwargs["org"] = self.request.org
             return kwargs
 
+        def get_po_uuid(self):
+            """
+            Gets the PO file UUID from the URL, validating it as a UUID since it is used to construct a storage path.
+            """
+            po_uuid = self.request.GET.get("po")
+            if po_uuid and not is_uuid(po_uuid):
+                raise Http404()
+            return po_uuid
+
         def form_valid(self, form):
             org = self.request.org
-            po_uuid = self.request.GET.get("po")
+            po_uuid = self.get_po_uuid()
 
             if not po_uuid:
                 po_file = form.cleaned_data["po_file"]
@@ -1180,7 +1190,7 @@ class FlowCRUDL(SmartCRUDL):
 
         @cached_property
         def po_info(self):
-            po_uuid = self.request.GET.get("po")
+            po_uuid = self.get_po_uuid()
             if not po_uuid:
                 return None
 
