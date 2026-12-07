@@ -10,6 +10,7 @@ import iso8601
 import pytz
 from rest_framework import serializers
 from rest_framework.test import APIClient
+from smartmin.users.models import FailedLogin
 
 from django.conf import settings
 from django.contrib.auth.models import Group
@@ -789,6 +790,20 @@ class EndpointsTest(APITest):
 
         # try to authenticate with incorrect password
         response = self.client.post(auth_url, {"username": "admin@nyaruka.com", "password": "XXXX", "role": "A"})
+        self.assertEqual(response.status_code, 403)
+
+        # same failed login limits as regular logins apply
+        for i in range(10):
+            self.client.post(auth_url, {"username": "editor@nyaruka.com", "password": "XXXX", "role": "E"})
+
+        response = self.client.post(auth_url, {"username": "editor@nyaruka.com", "password": "Qwerty123", "role": "E"})
+        self.assertEqual(response.status_code, 403)
+
+        # can't authenticate via this endpoint if 2FA is enabled
+        self.editor.enable_2fa()
+        FailedLogin.objects.all().delete()
+
+        response = self.client.post(auth_url, {"username": "editor@nyaruka.com", "password": "Qwerty123", "role": "E"})
         self.assertEqual(response.status_code, 403)
 
         # try to authenticate with invalid role
