@@ -68,12 +68,20 @@ class MediaTest(TembaTest):
 
         return super().tearDown()
 
+    def test_is_allowed_type(self):
+        self.assertTrue(Media.is_allowed_type("image/png"))
+        self.assertTrue(Media.is_allowed_type("application/pdf"))
+        self.assertFalse(Media.is_allowed_type("image/svg+xml"))
+        self.assertFalse(Media.is_allowed_type("text/html"))
+
     def test_clean_name(self):
         self.assertEqual("file.jpg", Media.clean_name("", "image/jpeg"))
         self.assertEqual("foo.jpg", Media.clean_name("foo", "image/jpeg"))
         self.assertEqual("file.png", Media.clean_name("*.png", "image/png"))
         self.assertEqual("passwd.jpg", Media.clean_name(".passwd", "image/jpeg"))
         self.assertEqual("tést[0].jpg", Media.clean_name("tést[0]/^..\\", "image/jpeg"))
+        self.assertEqual("x.png", Media.clean_name("x.html", "image/png"))  # extension that could run in a browser
+        self.assertEqual("x.png", Media.clean_name("x.SVG", "image/png"))
 
     @mock_uuids
     def test_from_upload(self):
