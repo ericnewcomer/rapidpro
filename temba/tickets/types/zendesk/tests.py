@@ -237,6 +237,21 @@ class ZendeskTypeTest(TembaTest):
         )
         self.assertFormError(response, "form", "secret", "Secret is incorrect.")
 
+        # try submitting with a return URL that isn't HTTPS on zendesk.com
+        response = self.client.post(
+            admin_url,
+            {
+                "name": "My Channel",
+                "secret": "SECRET346",
+                "return_url": "javascript:alert(1)",
+                "subdomain": "example",
+                "locale": "en-US",
+                "instance_push_id": "push1234",
+                "zendesk_access_token": "sesame",
+            },
+        )
+        self.assertFormError(response, "form", "return_url", "Not a valid return URL.")
+
         # try submitting with correct secret
         response = self.client.post(
             admin_url,

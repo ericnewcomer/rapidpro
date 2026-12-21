@@ -211,6 +211,16 @@ class AdminUIView(SmartFormView):
         instance_push_id = forms.CharField(widget=forms.HiddenInput())
         zendesk_access_token = forms.CharField(widget=forms.HiddenInput())
 
+        def clean_return_url(self):
+            data = self.cleaned_data["return_url"]
+            parsed = urlparse(data)
+
+            # must be an HTTPS URL on zendesk.com as our return page POSTs the ticketer secret to it
+            if parsed.scheme != "https" or not (parsed.hostname or "").endswith(".zendesk.com"):
+                raise forms.ValidationError(_("Not a valid return URL."))
+
+            return data
+
         def clean_secret(self):
             from .type import ZendeskType
 
